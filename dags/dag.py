@@ -1,7 +1,7 @@
 #dag - directed acyclic graph
 
 #tasks : 1) fetch amazon data (extract) 2) clean data (transform) 3) create and store data in table on postgres (load)
-#operators : Python Operator and PostgresOperator
+# Uses PythonOperator and SQLExecuteQueryOperator
 #hooks - allows connection to postgres
 #dependencies : fetch_amazon_data >> clean_data >> store_data
 
@@ -12,7 +12,8 @@ import requests
 import pandas as pd
 from bs4 import BeautifulSoup
 from airflow.operators.python import PythonOperator
-from airflow.providers.postgres.operators.postgres import PostgresOperator
+# The Postgres provider that ships with Airflow 3 no longer includes PostgresOperator
+from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 from airflow.providers.postgres.hooks.postgres import PostgresHook
 default_args = {
     'owner': 'airflow',
@@ -117,7 +118,7 @@ def insert_book_data_into_postgres(ti):
     for book in book_data:
         postgres_hook.run(insert_query, parameters=(book['Title'], book['Author'], book['Price'], book['Rating']))
 
-#operators : Python Operator and PostgresOperator
+# Uses PythonOperator and SQLExecuteQueryOperator
 #hooks - allows connection to postgres
 
 
@@ -128,9 +129,9 @@ fetch_book_data_task = PythonOperator(
     dag=dag,
 )
 
-create_table_task = PostgresOperator(
+create_table_task = SQLExecuteQueryOperator(
     task_id='create_table',
-    postgres_conn_id='books_connection',
+    conn_id='books_connection',
     sql="""
     CREATE TABLE IF NOT EXISTS books (
         id SERIAL PRIMARY KEY,
